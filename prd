@@ -1,0 +1,810 @@
+# DFA Minimization Simulator
+## Product Requirements Document (PRD)
+
+**Project Type:** Educational Web Application  
+**Domain:** Theory of Computation / Automata Theory  
+**Primary Goal:** Interactive DFA Minimization and Step-by-Step Algorithm Visualization  
+**Design Direction:** Clean, Light Academic Interface  
+**Core Algorithm:** Partition Refinement  
+**Frontend:** React + Vite + TypeScript
+
+---
+
+# 1. Project Overview
+
+The DFA Minimization Simulator is an interactive educational web application that allows users to input a Deterministic Finite Automaton (DFA), minimize it using the Partition Refinement algorithm, and visualize the resulting minimized DFA.
+
+The application must support three different methods of DFA input:
+
+1. Visual DFA Editor
+2. Transition Table Input
+3. JSON Input
+
+Regardless of the input method, all DFA configurations must be converted into a common internal representation and processed using the same minimization algorithm.
+
+The application must generate the minimized DFA automatically.
+
+An additional optional feature must allow users to explore the entire minimization process step by step. This feature must remain hidden by default and should only appear when the user explicitly clicks the "View Minimization Steps" button.
+
+The application is intended primarily for university students studying Theory of Computation and Automata Theory.
+
+# 2. Project Objectives
+
+The application should:
+
+- Allow users to create and submit a DFA easily.
+- Support multiple DFA input methods.
+- Automatically validate DFA configurations.
+- Remove unreachable states.
+- Minimize DFAs using Partition Refinement.
+- Generate a mathematically correct minimized DFA.
+- Visually compare the original and minimized automata.
+- Provide an optional step-by-step explanation.
+- Display equivalent state groups and partition tables.
+- Allow users to export their DFA configurations.
+
+The application must prioritize correctness, usability, and educational value.
+
+# 3. Target Audience
+
+Primary users:
+- Computer Science undergraduate students.
+- Students studying Theory of Computation.
+- Students preparing for Automata Theory practical examinations.
+- Faculty members demonstrating DFA minimization.
+
+The interface should be understandable even for users who have limited programming experience.
+
+# 4. Technology Stack
+
+Use the following technologies:
+
+**Frontend**
+- React
+- Vite
+- TypeScript
+
+**Styling**
+- Tailwind CSS
+- Lucide React for icons
+- Framer Motion for subtle animations
+
+**DFA Visualization**
+- @xyflow/react (React Flow)
+- Custom SVG-based state nodes and transitions where necessary
+
+**State Management**
+- React Context or a lightweight state management solution.
+- Keep the DFA data model independent of the visual editor.
+
+**Backend**
+- No backend required for the initial version.
+- All DFA validation and minimization operations should run locally in the browser.
+
+**Storage**
+- No database required.
+- Optional local persistence for temporary workspaces.
+
+# 5. Application Structure
+
+The application should contain the following main pages:
+
+1. Landing Page
+2. DFA Input Workspace
+3. Minimization Results Page
+4. Step-by-Step Explanation Interface
+
+The application should use a consistent navigation structure and maintain the user's current DFA while navigating between input and result views.
+
+# 6. Landing Page
+
+Create a clean academic-style landing page.
+
+Required elements:
+
+- Application logo and name: DFA Minimizer.
+- Navigation links: Home, About, How It Works.
+- Main heading: "Minimize Your DFA. Understand Every Step."
+- Short description explaining the simulator.
+- Primary CTA: "Start Minimizing".
+- Secondary CTA: "Explore Sample DFA".
+- A small visual representation of an automaton.
+
+The landing page should explain that the application supports visual, table-based, and JSON-based DFA input.
+
+# 7. DFA Input Workspace
+
+This is one of the most important sections of the application.
+
+Users must be able to choose between three input methods using tabs.
+
+Tabs:
+
+1. Visual Editor
+2. Transition Table
+3. JSON Input
+
+All three input methods must produce the same normalized DFA data structure.
+
+## 7.1 Visual DFA Editor
+
+Implement an interactive visual canvas using React Flow.
+
+The user must be able to construct a DFA by creating states and connecting them.
+
+### Canvas functionality
+
+- Add State button.
+- Delete Selected State button.
+- Add Transition functionality.
+- Drag states anywhere on the canvas.
+- Zoom in and zoom out.
+- Pan across the canvas.
+- Fit diagram to screen.
+- Clear Canvas button.
+- Undo and redo if practical.
+
+### State representation
+
+Every state must appear as a circular node.
+
+Each state must have:
+- A unique state identifier.
+- A normal or final-state appearance.
+- An initial-state indicator when applicable.
+
+Visual conventions:
+
+- Normal states: Single circle.
+- Final states: Double circle.
+- Initial state: Incoming arrow from outside the state.
+
+### State interactions
+
+When a user selects a state, display its properties.
+
+Available actions:
+- Rename State.
+- Set as Initial State.
+- Toggle Final State.
+- Delete State.
+
+Only one initial state is allowed.
+
+### Transition creation
+
+Users must be able to connect two states by dragging an edge from one node to another.
+
+After creating an edge, open a small popup or properties panel to enter its transition symbol.
+
+Example:
+- A → B with input 0.
+- A → C with input 1.
+
+Support multiple symbols on an edge where appropriate, provided they represent different input symbols.
+
+Example:
+A → B with symbols 0 and 1.
+
+The editor must support:
+- Transitions between different states.
+- Self-loops.
+- Multiple incoming transitions.
+- Multiple outgoing transitions.
+- Multiple edges between the same states when they represent different symbols.
+
+Transition labels must be visible and readable.
+
+### Alphabet configuration
+
+Provide an alphabet configuration section.
+
+Example:
+Alphabet: {0, 1}
+
+The alphabet should be configurable and used to validate all transitions.
+
+### Visual editor validation
+
+Before minimization, verify:
+
+- At least one state exists.
+- Exactly one initial state is selected.
+- All transitions reference existing states.
+- Every state has exactly one outgoing transition for every alphabet symbol.
+- No duplicate transitions exist for the same state-symbol pair.
+- All symbols belong to the declared alphabet.
+
+If the DFA is incomplete, display a useful error explaining which state and symbol are missing.
+
+Example:
+"State B is missing a transition for input 1."
+
+Do not silently create transitions or modify the user's DFA.
+
+## 7.2 Transition Table Input
+
+Provide a structured transition table.
+
+Users should be able to:
+
+- Add states.
+- Remove states.
+- Add alphabet symbols.
+- Edit transitions directly in table cells.
+- Mark the initial state.
+- Mark final states.
+
+Example:
+
+| State | 0 | 1 | Type |
+|---|---|---|---|
+| A | B | C | Initial |
+| B | A | D | Normal |
+| C | D | A | Final |
+| D | C | B | Final |
+
+The table must update dynamically whenever a state or alphabet symbol is added or removed.
+
+Provide a clear visual indication of missing or invalid entries.
+
+Provide a button named "Validate DFA".
+
+Once validated, enable "Minimize DFA".
+
+## 7.3 JSON Input
+
+Allow users to paste a DFA configuration into a JSON editor.
+
+Use the following JSON structure:
+
+{
+  "states": ["A", "B", "C", "D"],
+  "alphabet": ["0", "1"],
+  "initialState": "A",
+  "finalStates": ["C", "D"],
+  "transitions": {
+    "A": {
+      "0": "B",
+      "1": "C"
+    },
+    "B": {
+      "0": "A",
+      "1": "D"
+    },
+    "C": {
+      "0": "D",
+      "1": "A"
+    },
+    "D": {
+      "0": "C",
+      "1": "B"
+    }
+  }
+}
+
+Requirements:
+
+- Validate JSON syntax.
+- Validate required properties.
+- Validate state references.
+- Validate transition completeness.
+- Display clear error messages.
+- Provide a Load Example button.
+- Provide a Format JSON button.
+
+Do not allow invalid JSON to reach the minimization algorithm.
+
+# 8. Core DFA Data Structure
+
+Create one centralized DFA representation.
+
+Suggested TypeScript structure:
+
+interface DFA {
+  states: string[];
+  alphabet: string[];
+  initialState: string;
+  finalStates: string[];
+  transitions: Record<string, Record<string, string>>;
+}
+
+All three input methods must convert their data into this structure.
+
+The minimization algorithm must never depend on which input method the user selected.
+
+The visual editor, transition table, and JSON editor must all work with the same logical DFA.
+
+# 9. DFA Minimization Algorithm
+
+This is the most important functional component.
+
+Implement the Partition Refinement algorithm.
+
+Do not use an external API or AI model to calculate the minimized DFA.
+
+The algorithm must be deterministic and mathematically correct.
+
+## 9.1 Algorithm workflow
+
+Step 1: Validate the DFA.
+
+Step 2: Remove unreachable states.
+
+A state is reachable if there exists a path from the initial state to that state.
+
+Use BFS or DFS starting from the initial state.
+
+Remove all states that cannot be reached.
+
+Step 3: Create initial partitions.
+
+Separate the reachable states into:
+
+- P1: Final states.
+- P2: Non-final states.
+
+Ignore empty partitions.
+
+Step 4: Refine partitions.
+
+For each partition, examine the transitions of its states for every input symbol.
+
+Two states can remain in the same partition only if their transitions lead to the same partitions for every input symbol.
+
+If their transition signatures differ, split them into separate partitions.
+
+Step 5: Repeat partition refinement.
+
+Continue splitting partitions until no partition can be divided further.
+
+Step 6: Identify equivalent states.
+
+All states within the same final partition are equivalent.
+
+Step 7: Construct the minimized DFA.
+
+Each final partition becomes one state in the minimized DFA.
+
+Use a consistent naming convention.
+
+Example:
+- {A, B} becomes [A,B].
+- {C} becomes [C].
+- {D, E} becomes [D,E].
+
+Step 8: Generate transitions.
+
+For each new partition and each input symbol, determine the destination partition using the transitions of any representative state.
+
+Step 9: Determine initial and final states.
+
+The partition containing the original initial state becomes the new initial state.
+
+Any partition containing at least one original final state becomes a final state.
+
+Step 10: Return the minimized DFA.
+
+The result must include:
+- Original reachable DFA.
+- Final partitions.
+- Equivalent state groups.
+- Minimized DFA.
+- State count before minimization.
+- State count after minimization.
+
+## 9.2 Important edge cases
+
+The algorithm must correctly handle:
+
+- Already minimized DFAs.
+- DFAs containing unreachable states.
+- Multiple equivalent states.
+- A DFA with only final states.
+- A DFA with only non-final states.
+- A single-state DFA.
+- Self-loops.
+- Multiple alphabet symbols.
+- States that become equivalent only after multiple refinement rounds.
+
+Do not assume that one refinement iteration is sufficient.
+
+# 10. Minimization Results Page
+
+After successful minimization, display the results page.
+
+The page should have a clear visual hierarchy.
+
+## 10.1 Result Summary
+
+Display:
+
+- Original number of states.
+- Number of reachable states.
+- Number of unreachable states removed.
+- Number of minimized states.
+- Number of states merged.
+
+Example:
+
+Original States: 6  
+Reachable States: 5  
+Unreachable States Removed: 1  
+Minimized States: 3  
+States Merged: 2
+
+These values must be calculated from the actual DFA.
+
+## 10.2 Original DFA Visualization
+
+Display the original DFA using React Flow.
+
+Requirements:
+- Show initial state.
+- Show final states.
+- Show transition labels.
+- Allow zooming and panning.
+- Fit the diagram to the available space.
+
+## 10.3 Minimized DFA Visualization
+
+Display the minimized DFA separately.
+
+Use the same visual conventions as the original DFA.
+
+The user should be able to understand which original states were merged.
+
+## 10.4 Equivalent State Groups
+
+Provide a section showing the equivalent state groups.
+
+Example:
+
+Equivalent Groups:
+
+- {A, B}
+- {C, D}
+- {E}
+
+Clearly indicate that states within the same group are equivalent.
+
+# 11. Optional Step-by-Step Explanation
+
+This is a major feature and must be implemented carefully.
+
+The user should NOT be forced to view the algorithm steps.
+
+By default, display only the minimization result.
+
+Add a prominent button:
+
+"View Minimization Steps"
+
+Only when the user clicks this button should the detailed explanation interface become visible.
+
+Provide a way to close or collapse the explanation.
+
+## 11.1 Step-by-Step Interface
+
+Display one step at a time.
+
+Provide:
+- Previous button.
+- Next button.
+- Step number.
+- Step title.
+- Explanation.
+- Relevant partition table.
+- Visual highlights where useful.
+- Progress indicator.
+
+Example:
+
+Step 1: Removing Unreachable States
+
+Explanation:
+"We begin by finding all states reachable from the initial state. Any state that cannot be reached is removed from the DFA."
+
+Display:
+- Original state set.
+- Reachable state set.
+- Removed states.
+
+Step 2: Initial Partitioning
+
+Explanation:
+"Separate final and non-final states. States belonging to different groups cannot be equivalent."
+
+Display:
+P0 = {{A, B}, {C, D}}
+
+Step 3: First Partition Refinement
+
+Explanation:
+"Compare the transitions of states within each partition. If two states transition into different partitions for any input symbol, they must be separated."
+
+Display:
+- Current partitions.
+- Transition signatures.
+- Newly separated groups.
+- Reason for each split.
+
+Step 4: Further Refinement
+
+Continue displaying each additional refinement round until no more partitions split.
+
+Do not hardcode the number of rounds.
+
+The explanation must be generated from the actual algorithm execution.
+
+Step 5: Final Equivalence Groups
+
+Display the stable partitions.
+
+Explain that states within each partition are equivalent.
+
+Step 6: Constructing the Minimized DFA
+
+Show how each partition becomes a new state.
+
+Display the resulting transitions and identify the new initial and final states.
+
+Step 7: Final Result
+
+Display the final minimized DFA and a summary of the original and minimized state counts.
+
+## 11.2 Important Implementation Requirement
+
+The minimization algorithm should produce an execution trace while running.
+
+Do not implement the educational explanation as a separate, hardcoded algorithm.
+
+Create a structured step history containing:
+
+- Step type.
+- Step title.
+- Explanation.
+- Current partitions.
+- Previous partitions, when relevant.
+- Newly split partitions.
+- States removed.
+- Transition signatures.
+- Resulting DFA.
+
+The step-by-step interface should render this stored execution history.
+
+This ensures that the explanation always matches the actual minimization result.
+
+# 12. User Experience Requirements
+
+The application should feel simple and intuitive.
+
+Users should be able to:
+
+1. Open the website.
+2. Select an input method.
+3. Create or enter their DFA.
+4. Validate the DFA.
+5. Click Minimize DFA.
+6. View the minimized result.
+7. Optionally click View Minimization Steps.
+8. Navigate through the algorithm explanation.
+
+Avoid unnecessary screens and complicated workflows.
+
+# 13. Design System
+
+Use a clean, light academic interface.
+
+The website should feel like a polished educational software product rather than a generic AI-generated dashboard.
+
+### Design direction
+
+- White or very light grey backgrounds.
+- Subtle blue accents.
+- Dark navy text.
+- Light grey borders.
+- Soft shadows.
+- Rounded cards with moderate corner radii.
+- Clear typography.
+- Minimal animations.
+
+### Typography
+
+Use a modern readable font such as Inter.
+
+### Component styling
+
+- Primary buttons: Blue.
+- Secondary buttons: White with subtle borders.
+- Error messages: Soft red.
+- Success messages: Soft green.
+- Information panels: Light blue.
+- Tables: Clean borders and readable spacing.
+
+### Diagram styling
+
+- Normal states: White circles with blue borders.
+- Final states: Double-circle appearance.
+- Initial states: Incoming directional arrow.
+- Transitions: Clearly visible arrows.
+- Transition labels: Small readable text.
+
+Do not overcrowd the canvas.
+
+### Responsiveness
+
+The website must work on:
+- Desktop.
+- Laptop.
+- Tablet.
+- Mobile.
+
+On mobile, the visual canvas should remain usable with touch gestures and appropriately sized controls.
+
+# 14. Export and Utility Features
+
+Implement the following features:
+
+1. Export Original DFA as JSON.
+2. Export Minimized DFA as JSON.
+3. Download Minimized DFA Diagram as PNG.
+4. Load Sample DFA.
+5. Reset Workspace.
+6. Copy Minimized DFA JSON.
+
+Exported JSON must follow the same standardized DFA structure.
+
+# 15. Sample DFA Library
+
+Provide a small collection of preconfigured DFAs for demonstration.
+
+Include:
+
+- Simple DFA with equivalent states.
+- DFA with unreachable states.
+- DFA requiring multiple refinement rounds.
+- Already-minimized DFA.
+- DFA with multiple final states.
+
+Each sample should be loadable into the workspace.
+
+Users should be able to experiment with the examples without manually creating a DFA.
+
+# 16. Error Handling
+
+Display understandable error messages.
+
+Examples:
+
+"No initial state has been selected."
+
+"State B is missing a transition for input 1."
+
+"Transition from A references an undefined state."
+
+"Invalid JSON format."
+
+"Duplicate transition detected for state A and symbol 0."
+
+Do not crash the application because of invalid input.
+
+Keep the user's input intact when validation fails.
+
+# 17. Non-Functional Requirements
+
+### Performance
+- Minimization must run locally.
+- Avoid unnecessary component re-renders.
+- Support reasonably sized DFAs efficiently.
+- Keep the interface responsive.
+
+### Reliability
+- Every valid DFA should produce a valid minimized DFA.
+- Every minimized DFA must recognize the same language as the original DFA.
+- All input methods must produce equivalent results for equivalent DFA configurations.
+
+### Maintainability
+Separate the project into logical components.
+
+Suggested structure:
+
+src/
+  components/
+    common/
+    dfa-editor/
+    transition-table/
+    json-editor/
+    dfa-visualizer/
+    minimization-steps/
+    results/
+  algorithms/
+    validateDFA.ts
+    removeUnreachable.ts
+    partitionRefinement.ts
+    buildMinimizedDFA.ts
+  hooks/
+  context/
+  pages/
+    Home.tsx
+    Workspace.tsx
+    Results.tsx
+  types/
+    dfa.ts
+  utils/
+  App.tsx
+  main.tsx
+
+# 18. Functional Acceptance Criteria
+
+The project will be considered functionally complete when:
+
+1. A user can create a DFA using the visual editor.
+2. A user can enter a DFA using the transition table.
+3. A user can paste a valid DFA JSON configuration.
+4. All three input methods generate the same normalized DFA structure.
+5. Invalid DFAs are rejected with useful error messages.
+6. Unreachable states are removed correctly.
+7. Partition Refinement produces the correct equivalence classes.
+8. The minimized DFA preserves the original language.
+9. The original and minimized diagrams are displayed correctly.
+10. Equivalent state groups are displayed.
+11. The step-by-step explanation is hidden by default.
+12. Clicking View Minimization Steps opens the complete execution trace.
+13. Previous and Next navigation works correctly.
+14. The algorithm handles multiple refinement rounds.
+15. JSON export works.
+16. PNG export works.
+17. Sample DFAs load correctly.
+18. The application works on desktop and mobile.
+
+# 19. Development Priorities
+
+Implement the project in the following order:
+
+**Phase 1: Foundation**
+- Set up React, Vite, TypeScript and Tailwind.
+- Build the main layout.
+- Define the centralized DFA data model.
+
+**Phase 2: Input Methods**
+- Implement JSON input.
+- Implement transition table input.
+- Implement the visual DFA editor.
+- Connect all three to the centralized data model.
+
+**Phase 3: Core Algorithm**
+- Implement DFA validation.
+- Implement unreachable-state removal.
+- Implement Partition Refinement.
+- Implement minimized DFA generation.
+- Implement execution trace generation.
+
+**Phase 4: Results**
+- Build original DFA visualization.
+- Build minimized DFA visualization.
+- Display equivalent groups and state counts.
+
+**Phase 5: Educational Mode**
+- Implement View Minimization Steps.
+- Implement step navigation.
+- Display partition tables and explanations.
+
+**Phase 6: Finishing Features**
+- Sample DFA library.
+- JSON export.
+- PNG export.
+- Responsive design.
+- Final UI polish.
+
+# 20. Final Product Vision
+
+The final application should be a complete DFA Minimization Simulator that combines practical automata construction with algorithmic learning.
+
+Its most important differentiator is that it does not simply produce a minimized DFA.
+
+It also allows users to understand how the minimization happened, which states were equivalent, why partitions were split, and how the final minimized automaton was constructed.
+
+The application should be mathematically reliable, visually intuitive, and useful for both practical assignments and examination preparation.
+
+**Core principle: The user gets the answer immediately, but can explore the entire algorithm whenever they want.**

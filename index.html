@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DFA Minimization Simulator | Theory of Computation</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ========================================================================= -->
+  <!-- 1. Academic Header Banner (Section 6)                                     -->
+  <!-- ========================================================================= -->
+  <header class="academic-header">
+    <div>
+      <h1 class="academic-title">⚙️ DFA Minimization Simulator</h1>
+      <p class="academic-subtitle">Interactive Automaton Construction & Step-by-Step Partition Refinement</p>
+    </div>
+    <div>
+      <span class="header-badge">Theory of Computation</span>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- 2. Educational Presets Toolbar (Section 15)                               -->
+  <!-- ========================================================================= -->
+  <section class="academic-card">
+    <div class="preset-grid">
+      <div>
+        <label for="sample-select" class="form-label">📚 Educational Preset Automata</label>
+        <select id="sample-select">
+          <option value="">-- Choose a Preset DFA --</option>
+          <option value="classic_equivalent">1. Classic Equivalent States (6 → 3 states)</option>
+          <option value="unreachable_states">2. DFA with Unreachable States (Dead states)</option>
+          <option value="multi_round_refinement">3. Multi-Round Refinement (≥2 rounds)</option>
+          <option value="already_minimized">4. Already-Minimized DFA (Mod 3 counter)</option>
+          <option value="multiple_final_states">5. Multiple Final States & Merges</option>
+        </select>
+      </div>
+      <div>
+        <div id="sample-description" style="font-size:0.85rem; color:#475569; padding-top:1.4rem;">
+          Load a preconfigured textbook automaton or construct your custom DFA below.
+        </div>
+      </div>
+      <div style="text-align:right; padding-top:1.2rem;">
+        <button id="btn-reset-global" class="btn btn-block" title="Reset to default automaton">
+          🔄 Reset
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 3. Validation Alerts Display                                              -->
+  <!-- ========================================================================= -->
+  <div id="validation-container" style="display:none; margin-bottom:1rem;"></div>
+
+  <!-- ========================================================================= -->
+  <!-- 4. DFA Input Workspace (Section 7)                                        -->
+  <!-- ========================================================================= -->
+  <section>
+    <h2 class="section-title">📥 DFA Input Workspace</h2>
+    <p class="section-caption">Select your preferred input method. All three interfaces synchronize into a single formal DFA model.</p>
+
+    <!-- Tab Navigation -->
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="tab-visual">🎨 Visual DFA Editor</button>
+      <button class="tab-btn" data-tab="tab-table">📊 Transition Table</button>
+      <button class="tab-btn" data-tab="tab-json">📝 JSON Input</button>
+    </nav>
+
+    <!-- Tab 1: Visual DFA Editor -->
+    <div id="tab-visual" class="tab-pane active">
+      <div class="editor-grid">
+        <!-- Left Panel: Inspector Controls -->
+        <div>
+          <!-- Alphabet Card -->
+          <div class="academic-card">
+            <div class="card-title">🔤 1. Alphabet Management (Σ)</div>
+            <div style="display:flex; gap:0.5rem; margin-bottom:0.5rem;">
+              <input type="text" id="ve-new-sym" placeholder="New symbol, e.g. 0, 1, a" maxlength="8">
+              <button id="ve-btn-add-sym" class="btn" style="min-width:80px;">➕ Add</button>
+            </div>
+            <div style="font-size:0.82rem; color:#475569;">
+              <b>Current Alphabet:</b>
+              <span id="ve-alphabet-chips"></span>
+            </div>
+          </div>
+
+          <!-- State Card -->
+          <div class="academic-card">
+            <div class="card-title">⭕ 2. State Management (Q)</div>
+            <div style="display:flex; gap:0.5rem; align-items:center; margin-bottom:0.6rem; flex-wrap:wrap;">
+              <input type="text" id="ve-new-state" placeholder="State ID, e.g. q0 or A" style="flex:2; min-width:110px;">
+              <label style="display:flex; align-items:center; gap:0.3rem; font-size:0.85rem; cursor:pointer;">
+                <input type="checkbox" id="ve-is-init"> Initial
+              </label>
+              <label style="display:flex; align-items:center; gap:0.3rem; font-size:0.85rem; cursor:pointer;">
+                <input type="checkbox" id="ve-is-final"> Final
+              </label>
+              <button id="ve-btn-add-state" class="btn" style="flex:1; min-width:90px;">➕ Add State</button>
+            </div>
+
+            <!-- State Inspector -->
+            <div style="margin-top:0.75rem; border-top:1px solid #E2E8F0; padding-top:0.6rem;">
+              <div style="font-size:0.82rem; font-weight:600; color:#475569; margin-bottom:0.3rem;">Selected State Inspector</div>
+              <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+                <select id="ve-select-state" style="flex:2; min-width:100px;"></select>
+                <button id="ve-btn-set-start" class="btn btn-sm" style="flex:1;" title="Make start state">★ Start</button>
+                <button id="ve-btn-toggle-final" class="btn btn-sm" style="flex:1;" title="Toggle final state">✓ Final</button>
+                <button id="ve-btn-del-state" class="btn btn-sm btn-danger" style="flex:1;" title="Delete state">🗑️ Delete</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transition Card -->
+          <div class="academic-card">
+            <div class="card-title">
+              <span>🔀 3. Transition Function (δ)</span>
+              <span id="ve-trans-badge" class="state-badge" style="font-size:0.75rem;">0 Transitions</span>
+            </div>
+            <div style="display:flex; gap:0.4rem; align-items:center; margin-bottom:0.6rem;">
+              <select id="ve-trans-src" style="flex:2;"></select>
+              <select id="ve-trans-sym" style="flex:1;"></select>
+              <span style="font-weight:700; color:#64748B;">➔</span>
+              <select id="ve-trans-dst" style="flex:2;"></select>
+              <button id="ve-btn-add-trans" class="btn" style="flex:1;">Connect</button>
+            </div>
+
+            <div id="ve-trans-list-container" style="max-height:140px; overflow-y:auto; border:1px solid #E2E8F0; border-radius:6px; padding:0.4rem 0.6rem; font-size:0.84rem; background:#F8FAFC;">
+              <div id="ve-trans-list" style="color:#64748B;">No transitions configured.</div>
+            </div>
+          </div>
+
+          <!-- Visual Actions -->
+          <div style="display:flex; gap:0.75rem;">
+            <button id="ve-btn-clear" class="btn" style="flex:1;">🧹 Clear Canvas</button>
+            <button id="ve-btn-minimize" class="btn btn-primary" style="flex:2;">⚡ Minimize DFA</button>
+          </div>
+        </div>
+
+        <!-- Right Panel: Live SVG Canvas -->
+        <div class="canvas-container">
+          <div class="card-title">
+            <span>🖼️ Live DFA Canvas</span>
+            <span id="ve-canvas-stats" style="font-size:0.8rem; font-weight:400; color:#64748B;"></span>
+          </div>
+          <div id="ve-canvas-frame" class="canvas-frame">
+            <!-- Pure SVG rendered dynamically -->
+          </div>
+          <div class="canvas-legend">
+            <span><b>➔ Start:</b> Initial State</span>
+            <span><b>◯ Single:</b> Normal State</span>
+            <span><b>◎ Double:</b> Final State</span>
+            <span><b>⟳ Loop:</b> Self Transition</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Transition Table Input -->
+    <div id="tab-table" class="tab-pane">
+      <div class="academic-card">
+        <div class="card-title">⚙️ Matrix Setup & Controls</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">
+          <div>
+            <label class="form-label">Add Alphabet Symbol (Σ)</label>
+            <div style="display:flex; gap:0.5rem;">
+              <input type="text" id="tt-new-sym" placeholder="e.g. 0, 1, or a" maxlength="8">
+              <button id="tt-btn-add-sym" class="btn">➕ Add Symbol</button>
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Add State Identifier (Q)</label>
+            <div style="display:flex; gap:0.5rem;">
+              <input type="text" id="tt-new-state" placeholder="e.g. q3 or D" maxlength="8">
+              <button id="tt-btn-add-state" class="btn">➕ Add State</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="academic-card">
+        <div class="card-title">📊 Transition Matrix Table</div>
+        <p class="card-subtitle">Select target state for each state-symbol pair. Designate state types as Initial, Normal, or Final.</p>
+        
+        <div class="matrix-table-wrapper">
+          <table id="tt-matrix-table" class="academic-table">
+            <thead>
+              <!-- Headers rendered dynamically -->
+            </thead>
+            <tbody>
+              <!-- Rows rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1.25rem; gap:1rem;">
+          <button id="tt-btn-validate" class="btn" style="flex:1;">🔍 Validate DFA</button>
+          <button id="tt-btn-minimize" class="btn btn-primary" style="flex:1;">⚡ Minimize DFA</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: JSON Input -->
+    <div id="tab-json" class="tab-pane">
+      <div class="academic-card">
+        <div class="card-title">
+          <span>📝 JSON Specification Editor</span>
+          <button id="json-btn-format" class="btn btn-sm">✨ Format JSON</button>
+        </div>
+        <p class="card-subtitle">Paste or edit your DFA configuration directly in standardized JSON format.</p>
+        <textarea id="json-textarea" class="code-editor" rows="14" spellcheck="false"></textarea>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem; gap:1rem;">
+          <button id="json-btn-validate" class="btn" style="flex:1;">🔍 Validate JSON DFA</button>
+          <button id="json-btn-minimize" class="btn btn-primary" style="flex:1;">⚡ Minimize DFA</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- 5. Results Section (Section 10)                                           -->
+  <!-- ========================================================================= -->
+  <section id="results-section" style="display:none; margin-top:2rem;">
+    <hr style="border:none; border-top:1px solid #CBD5E1; margin-bottom:1.5rem;">
+    
+    <h2 class="section-title">🎯 Minimization Results & Analysis</h2>
+    <p class="section-caption">Review quantitative state reduction metrics, equivalent partition classes, and visual automata comparisons.</p>
+
+    <!-- 5 Stat Cards -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Original States</div>
+        <div id="stat-orig-states" class="stat-value" style="color:#1E293B;">0</div>
+        <div class="stat-hint">Total input states</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Reachable States</div>
+        <div id="stat-reach-states" class="stat-value" style="color:#2563EB;">0</div>
+        <div class="stat-hint">Reachable from start</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Removed Dead</div>
+        <div id="stat-dead-states" class="stat-value" style="color:#DC2626;">0</div>
+        <div class="stat-hint">Unreachable states</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Minimized States</div>
+        <div id="stat-min-states" class="stat-value" style="color:#16A34A;">0</div>
+        <div class="stat-hint">Final state count</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">States Merged</div>
+        <div id="stat-merged-states" class="stat-value" style="color:#7C3AED;">0</div>
+        <div class="stat-hint">Redundancy eliminated</div>
+      </div>
+    </div>
+
+    <!-- Equivalent State Groups Card -->
+    <div class="academic-card">
+      <div class="card-title">🧬 Equivalent State Groups & Merged Partitions</div>
+      <div id="equiv-groups-container">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- Automata Visual Comparison Grid -->
+    <h3 class="section-title">🔄 Automata Visual Comparison</h3>
+    <div class="comparison-grid">
+      <!-- Original DFA Card -->
+      <div class="academic-card">
+        <div class="card-title">1. Original DFA</div>
+        <div id="orig-dfa-svg-frame" class="canvas-frame"></div>
+        <p id="orig-dfa-caption" style="font-size:0.8rem; color:#64748B; margin-top:0.4rem;"></p>
+      </div>
+
+      <!-- Minimized DFA Card -->
+      <div class="academic-card">
+        <div class="card-title">2. Minimized DFA</div>
+        <div id="min-dfa-svg-frame" class="canvas-frame"></div>
+        <p id="min-dfa-caption" style="font-size:0.8rem; color:#166534; margin-top:0.4rem;">
+          Canonical minimal DFA with identical language acceptance.
+        </p>
+      </div>
+    </div>
+
+    <!-- Export & Artifact Downloads Card -->
+    <div class="academic-card">
+      <div class="card-title">💾 Export & Artifact Downloads</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:0.75rem;">
+        <button id="btn-export-min-json" class="btn">📄 Minimized JSON</button>
+        <button id="btn-export-orig-json" class="btn">📄 Original JSON</button>
+        <button id="btn-export-min-svg" class="btn">🖼️ Minimized Diagram (SVG)</button>
+        <button id="btn-reset-results" class="btn">🔄 Reset Workspace</button>
+      </div>
+    </div>
+
+    <!-- Step-by-Step Educational Stepper Toggle (Section 11) -->
+    <div class="academic-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <div style="font-size:1rem; font-weight:600; color:#1E293B;">Algorithm Execution Trace</div>
+        <div style="font-size:0.85rem; color:#64748B;">Explore how partitions were formed and refined round by round.</div>
+      </div>
+      <div>
+        <button id="btn-toggle-steps" class="btn btn-primary">📖 View Minimization Steps</button>
+      </div>
+    </div>
+
+    <!-- Step-by-Step Walkthrough Container -->
+    <div id="step-explainer-section" style="display:none;">
+      <h3 class="section-title">🔍 Step-by-Step Algorithm Walkthrough</h3>
+      <p class="section-caption">Follow the exact progression of Partition Refinement from reachable state pruning to final state synthesis.</p>
+
+      <div class="academic-card">
+        <!-- Navigation Controls -->
+        <div class="stepper-nav">
+          <button id="step-btn-prev" class="btn">⬅️ Previous</button>
+          <div class="stepper-progress">
+            <div id="step-counter-label" style="font-size:0.95rem; font-weight:600; color:#1E3A8A;">Step 1 of 5</div>
+            <input type="range" id="step-range-slider" min="1" max="5" value="1">
+          </div>
+          <button id="step-btn-next" class="btn">Next ➡️</button>
+        </div>
+
+        <!-- Step Content Area -->
+        <div id="step-content-card" style="border-top:1px solid #E2E8F0; padding-top:1rem; margin-top:0.5rem;">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Load Modules -->
+  <script src="js/dfa.js"></script>
+  <script src="js/validator.js"></script>
+  <script src="js/graphUtils.js"></script>
+  <script src="js/minimization.js"></script>
+  <script src="js/sampleLibrary.js"></script>
+  <script src="js/visualizer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
